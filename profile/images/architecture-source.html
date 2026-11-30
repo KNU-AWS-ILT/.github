@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<!-- README용 전체 시스템 아키텍처 그림 원본. 1875x1044로 찍어 architecture.png를 만든다. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1875px; height: 1044px; background: #f2f3f3; color: #232f3e;
+         font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; position: relative; overflow: hidden; }
+  .abs { position: absolute; }
+  h1 { position: absolute; left: 60px; top: 34px; margin: 0; font-size: 34px; }
+  .sub { position: absolute; left: 60px; top: 86px; font-size: 19px; color: #5f6b7a; }
+  .frame { border-radius: 18px; border: 2px solid #d5dbdb; background: #fff; }
+  .frame > .ft { position: absolute; top: -16px; left: 24px; background: #232f3e; color: #fff;
+                 font-size: 17px; font-weight: 700; padding: 5px 14px; border-radius: 999px; white-space: nowrap; }
+  .aws { border-color: #ff9900; background: #fffaf2; }
+  .aws > .ft { background: #ff9900; }
+  .svc { position: absolute; border-radius: 12px; background: #fff; border: 1.5px solid #d5dbdb; padding: 12px 14px;
+         box-shadow: 0 2px 8px rgba(35,47,62,.08); }
+  .svc .n { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .svc .n i { width: 30px; height: 30px; border-radius: 7px; display: inline-block; flex: none; }
+  .svc p { margin: 6px 0 0; font-size: 15px; color: #5f6b7a; line-height: 1.45; }
+  .svc p b { color: #232f3e; font-weight: 600; }
+  .lbl { position: absolute; font-size: 14.5px; color: #232f3e; background: #fffaf2; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+  .lbl.g { background: #f2f3f3; }
+  .legend { position: absolute; left: 60px; bottom: 22px; font-size: 15px; color: #5f6b7a; }
+  svg { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+  <h1>ArchiMate 전체 시스템 아키텍처</h1>
+  <div class="sub">시드니 리전(ap-southeast-2) · VPC 없는 서버리스 · AWS CDK 스택 1개(archimate-demo) · 화면과 API를 CloudFront 한 주소에서 제공</div>
+
+  <!-- 바깥: 브라우저, CI -->
+  <div class="svc" style="left:60px; top:430px; width:220px; height:120px;">
+    <div class="n"><i style="background:#232f3e"></i>사용자 브라우저</div>
+    <p>Next.js 정적 웹<br/>/api/v1 상대 경로 호출</p>
+  </div>
+  <div class="svc" style="left:60px; top:800px; width:230px; height:130px; border-style:dashed;">
+    <div class="n"><i style="background:#24292f"></i>GitHub Actions</div>
+    <p>PR마다 CI 검사<br/>(테스트·빌드·cdk synth)</p>
+  </div>
+
+  <!-- AWS -->
+  <div class="abs frame aws" style="left:330px; top:140px; width:1490px; height:835px;">
+    <div class="ft">AWS 클라우드 · 시드니 리전 (AWS CDK로 생성 → 발표 직후 cdk destroy)</div>
+  </div>
+
+  <!-- 1열 -->
+  <div class="svc" style="left:380px; top:190px; width:280px; height:120px;">
+    <div class="n"><i style="background:#dd344c"></i>Amazon Cognito</div>
+    <p>호스팅 로그인 페이지 (이메일)<br/>Authorization code + PKCE</p>
+  </div>
+  <div class="svc" style="left:380px; top:430px; width:280px; height:120px;">
+    <div class="n"><i style="background:#8c4fff"></i>Amazon CloudFront</div>
+    <p>발표 주소 한 곳<br/>/* → S3, /api/* → API Gateway</p>
+  </div>
+  <div class="svc" style="left:380px; top:800px; width:280px; height:130px;">
+    <div class="n"><i style="background:#7aa116"></i>AWS Budgets</div>
+    <p>월 30 USD 예산<br/>실제 50%·80%, 예측 100% 이메일</p>
+  </div>
+
+  <!-- 2열 -->
+  <div class="svc" style="left:740px; top:190px; width:280px; height:120px;">
+    <div class="n"><i style="background:#7aa116"></i>Amazon S3</div>
+    <p>프론트 정적 파일(out/)<br/>비공개 버킷, CloudFront만 읽음</p>
+  </div>
+  <div class="svc" style="left:740px; top:430px; width:280px; height:120px;">
+    <div class="n"><i style="background:#8c4fff"></i>Amazon API Gateway</div>
+    <p>REST API · Cognito 토큰 확인<br/>오류도 { code, message } 형식</p>
+  </div>
+  <div class="svc" style="left:740px; top:800px; width:280px; height:130px;">
+    <div class="n"><i style="background:#e7157b"></i>Amazon EventBridge</div>
+    <p>매일 새벽 3시(한국 시간)<br/>단가 동기화 실행</p>
+  </div>
+
+  <!-- 3열: Lambda -->
+  <div class="svc" style="left:1100px; top:300px; width:280px; height:130px;">
+    <div class="n"><i style="background:#ed7100"></i>generate Lambda</div>
+    <p><b>3안 생성·조회, 운영 절차</b><br/>접수 → 202 응답 → 비동기 생성<br/>월 비용 계산 후 저장</p>
+  </div>
+  <div class="svc" style="left:1100px; top:560px; width:280px; height:120px;">
+    <div class="n"><i style="background:#ed7100"></i>explain Lambda</div>
+    <p><b>노드 설명</b><br/>왜 이 서비스인가 · 대안 · 주의점</p>
+  </div>
+  <div class="svc" style="left:1100px; top:800px; width:280px; height:130px;">
+    <div class="n"><i style="background:#ed7100"></i>sync_prices Lambda</div>
+    <p><b>단가 동기화</b><br/>이상한 값이면 전날 단가 유지</p>
+  </div>
+
+  <!-- 4열 -->
+  <div class="svc" style="left:1480px; top:190px; width:290px; height:150px;">
+    <div class="n"><i style="background:#01a88d"></i>Amazon Bedrock</div>
+    <p>Converse API · JSON 스키마 출력<br/>설계용 모델 (3안·운영 절차)<br/>설명용 소형 모델 (노드 설명)</p>
+  </div>
+  <div class="svc" style="left:1480px; top:470px; width:290px; height:170px;">
+    <div class="n"><i style="background:#3b48cc"></i>Amazon DynamoDB</div>
+    <p><b>designs</b> 설계 결과 (30일 보관)<br/><b>prices</b> 서비스별 단가<br/><b>explanations</b> 노드 설명 캐시<br/>온디맨드 요금</p>
+  </div>
+  <div class="svc" style="left:1480px; top:800px; width:290px; height:130px;">
+    <div class="n"><i style="background:#5a6b86"></i>AWS Price List API</div>
+    <p>AWS 공식 단가<br/>(AI는 가격을 만들지 않음)</p>
+  </div>
+
+  <svg width="1875" height="1044">
+    <defs>
+      <marker id="a" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+        <path d="M0,0 L12,6 L0,12 z" fill="#232f3e" />
+      </marker>
+      <marker id="ao" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+        <path d="M0,0 L12,6 L0,12 z" fill="#ff9900" />
+      </marker>
+    </defs>
+    <g fill="none" stroke="#232f3e" stroke-width="2.5" marker-end="url(#a)">
+      <!-- 브라우저 → CloudFront, Cognito -->
+      <line x1="280" y1="490" x2="374" y2="490" />
+      <polyline points="170,430 170,250 374,250" />
+      <!-- CloudFront → S3, API Gateway -->
+      <polyline points="660,465 700,465 700,250 734,250" />
+      <line x1="660" y1="500" x2="734" y2="500" />
+      <!-- API Gateway → Lambda -->
+      <polyline points="1020,470 1060,470 1060,365 1094,365" />
+      <polyline points="1020,510 1060,510 1060,620 1094,620" />
+      <!-- generate → Bedrock, DynamoDB -->
+      <polyline points="1380,340 1430,340 1430,250 1474,250" />
+      <polyline points="1380,400 1405,400 1405,500 1474,500" />
+      <!-- explain → Bedrock, DynamoDB -->
+      <polyline points="1380,580 1455,580 1455,310 1474,310" />
+      <line x1="1380" y1="625" x2="1474" y2="625" />
+      <!-- EventBridge → sync_prices → Price List API, DynamoDB -->
+      <line x1="1020" y1="865" x2="1094" y2="865" />
+      <line x1="1380" y1="865" x2="1474" y2="865" />
+      <polyline points="1240,800 1240,740 1625,740 1625,646" />
+    </g>
+    <!-- API Gateway → Cognito 토큰 확인 (점선) -->
+    <polyline points="880,430 880,380 520,380 520,316" fill="none" stroke="#232f3e" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#a)" />
+    <!-- CI → AWS (점선) -->
+    <line x1="290" y1="865" x2="324" y2="865" stroke="#ff9900" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#ao)" />
+  </svg>
+
+  <!-- 화살표 라벨 -->
+  <div class="lbl g" style="left:298px; top:462px;">HTTPS</div>
+  <div class="lbl g" style="left:180px; top:222px;">로그인</div>
+  <div class="lbl" style="left:668px; top:290px;">/*</div>
+  <div class="lbl" style="left:668px; top:508px;">/api/*</div>
+  <div class="lbl" style="left:540px; top:390px;">로그인 토큰 확인</div>
+  <div class="lbl" style="left:1290px; top:712px;">단가 저장 (prices)</div>
+  <div class="lbl" style="left:1390px; top:836px;">단가 조회</div>
+  <div class="lbl g" style="left:62px; top:940px;">cdk deploy (인프라 담당)</div>
+
+  <div class="legend">비용 수치는 AI가 만들지 않고 AWS 공식 단가로 계산한다 · Lambda: Python 3.12, ARM64 · 서비스 자체 운영비 목표 월 $30 이내</div>
+</body>
+</html>
